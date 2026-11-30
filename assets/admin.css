@@ -1,0 +1,17 @@
+.tnac-wrap h2{margin-top:28px;padding-top:12px;border-top:1px solid #dcdcde}
+.tnac-ver{font-size:13px;color:#646970;font-weight:400}
+.tnac-cards{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.tnac-card{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:12px 16px;min-width:170px;display:flex;flex-direction:column}
+.tnac-card b{font-size:20px}.tnac-card span{color:#646970;font-size:12px}
+.tnac-card .ok,.tnac-ok{color:#008a20}.tnac-card .bad,.tnac-bad{color:#d63638}
+.tnac-inline{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tnac-teach{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
+.tnac-box{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:4px 18px 18px}
+.tnac-box h2{border:0;margin-top:14px;padding-top:0}
+.tnac-file-list{margin:0 0 8px}.tnac-file-list li{background:#f6f7f7;padding:4px 8px;border-radius:4px;display:flex;justify-content:space-between}
+.tnac-x{text-decoration:none;color:#d63638;font-weight:700}
+.tnac-transcript{max-height:640px;overflow:auto;padding:8px;background:#f6f7f7;border-radius:6px}
+.tnac-t{max-width:80%;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#fff;border:1px solid #e0e0e0;line-height:1.5}
+.tnac-t.u{margin-left:auto;background:#e7f0ff;border-color:#c7dafc}
+.tnac-t small{display:block;color:#646970;font-size:11px;margin-bottom:2px}
+.tnac-track{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f6f7f7;padding:8px;border-radius:4px}

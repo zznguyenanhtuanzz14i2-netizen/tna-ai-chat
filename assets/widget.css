@@ -1,0 +1,77 @@
+/* Tuấn Nguyễn AI Chat */
+.tnac{--tnac:#1464F4;--tnac-ink:#0f172a;--tnac-muted:#64748b;--tnac-line:#e5e7eb;position:fixed;bottom:var(--tnac-off-d,24px);z-index:99990;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--tnac-ink);-webkit-font-smoothing:antialiased}
+.tnac *{box-sizing:border-box}
+.tnac-right{right:24px}.tnac-left{left:24px}
+.tnac button{font:inherit;cursor:pointer}
+
+/* Nút mở */
+.tnac-launcher{position:relative;display:flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 6px;border:0;border-radius:999px;background:var(--tnac);color:#fff;box-shadow:0 10px 28px -8px rgba(15,23,42,.45);transition:transform .2s ease,box-shadow .2s ease}
+.tnac-launcher:hover{transform:translateY(-2px);box-shadow:0 14px 32px -8px rgba(15,23,42,.5)}
+.tnac-launcher-ico{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;overflow:hidden;flex:0 0 40px}
+.tnac-launcher-ico svg{width:24px;height:24px}
+.tnac-launcher-ico img,.tnac-ava img{width:100%;height:100%;object-fit:cover}
+.tnac-launcher-txt{font-weight:600;font-size:14.5px;white-space:nowrap}
+.tnac-dot{position:absolute;top:6px;left:38px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+.tnac-launcher::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 var(--tnac);opacity:.55;animation:tnac-pulse 2.4s infinite}
+@keyframes tnac-pulse{0%{box-shadow:0 0 0 0 var(--tnac);opacity:.5}80%,100%{box-shadow:0 0 0 14px var(--tnac);opacity:0}}
+.tnac-open .tnac-launcher::after{display:none}
+
+/* Lời mời */
+.tnac-teaser{position:absolute;bottom:64px;width:250px;padding:12px 30px 12px 14px;background:#fff;border-radius:14px;box-shadow:0 12px 30px -10px rgba(15,23,42,.35);font-size:13.5px;cursor:pointer;animation:tnac-in .3s ease}
+.tnac-right .tnac-teaser{right:0}.tnac-left .tnac-teaser{left:0}
+.tnac-teaser-x{position:absolute;top:4px;right:6px;border:0;background:none;color:var(--tnac-muted);font-size:18px;line-height:1;padding:2px 4px}
+.tnac-teaser[hidden],.tnac-panel[hidden],.tnac-chips[hidden]{display:none!important}
+
+/* Khung chat */
+.tnac-panel{position:absolute;bottom:66px;width:380px;height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -16px rgba(15,23,42,.45);animation:tnac-in .25s ease}
+.tnac-right .tnac-panel{right:0}.tnac-left .tnac-panel{left:0}
+@keyframes tnac-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tnac-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:var(--tnac);color:#fff}
+.tnac-ava{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;overflow:hidden}
+.tnac-ava svg{width:24px;height:24px}
+.tnac-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.tnac-who b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tnac-who small{font-size:12px;opacity:.9;display:flex;align-items:center;gap:5px}
+.tnac-who small i{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block}
+.tnac-hbtn{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;text-decoration:none;flex:0 0 34px}
+.tnac-hbtn:hover{background:rgba(255,255,255,.28)}
+.tnac-hbtn svg{width:18px;height:18px}
+
+.tnac-body{flex:1;overflow-y:auto;padding:16px 14px 8px;background:#f5f7fb;overscroll-behavior:contain}
+.tnac-msg{max-width:86%;margin:0 0 10px;padding:9px 13px;border-radius:16px;word-wrap:break-word;animation:tnac-in .2s ease}
+.tnac-msg p{margin:0 0 6px}.tnac-msg p:last-child{margin:0}
+.tnac-msg ul{margin:4px 0 6px;padding-left:18px}.tnac-msg li{margin:2px 0}
+.tnac-msg a{color:inherit;text-decoration:underline}
+.tnac-bot{background:#fff;border:1px solid var(--tnac-line);border-bottom-left-radius:5px}
+.tnac-bot strong{color:var(--tnac)}
+.tnac-user{margin-left:auto;background:var(--tnac);color:#fff;border-bottom-right-radius:5px}
+.tnac-typing{display:inline-flex;gap:4px;padding:12px 14px}
+.tnac-typing span{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:tnac-dot 1.2s infinite}
+.tnac-typing span:nth-child(2){animation-delay:.15s}.tnac-typing span:nth-child(3){animation-delay:.3s}
+@keyframes tnac-dot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+
+.tnac-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 8px;background:#f5f7fb}
+.tnac-chips button{border:1px solid var(--tnac);background:#fff;color:var(--tnac);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.tnac-chips button:hover{background:var(--tnac);color:#fff}
+
+.tnac-form{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;border-top:1px solid var(--tnac-line);background:#fff}
+.tnac-form textarea{flex:1;resize:none;border:1px solid var(--tnac-line);border-radius:14px;padding:9px 12px;font:inherit;font-size:16px;line-height:1.35;max-height:110px;outline:none;background:#f8fafc;color:var(--tnac-ink)}
+.tnac-form textarea:focus{border-color:var(--tnac);background:#fff}
+.tnac-form button{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;background:var(--tnac);color:#fff;display:grid;place-items:center}
+.tnac-form button:disabled{opacity:.5}
+.tnac-form button svg{width:19px;height:19px}
+.tnac-consent{margin:0;padding:0 14px 9px;font-size:11px;color:var(--tnac-muted);background:#fff;text-align:center}
+
+/* Điện thoại */
+@media (max-width:767px){
+	.tnac{bottom:var(--tnac-off-m,16px)}
+	.tnac-right{right:14px}.tnac-left{left:14px}
+	.tnac-launcher{height:48px;padding:0 14px 0 5px}
+	.tnac-launcher-ico{width:38px;height:38px;flex-basis:38px}
+	.tnac-dot{left:34px}
+	.tnac-open .tnac-launcher{display:none}
+	.tnac-panel{position:fixed;left:8px;right:8px;bottom:8px;width:auto;height:min(82vh,640px);height:min(82dvh,640px);border-radius:18px}
+	.tnac-right .tnac-panel,.tnac-left .tnac-panel{right:8px;left:8px}
+	.tnac-teaser{width:220px}
+}
+@media (prefers-reduced-motion:reduce){.tnac *{animation:none!important;transition:none!important}}
