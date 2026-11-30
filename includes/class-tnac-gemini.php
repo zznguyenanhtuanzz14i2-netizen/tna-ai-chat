@@ -24,7 +24,7 @@ class TNAC_Gemini {
 			return new WP_Error( 'tnac_no_key', 'Chưa nhập Gemini API key trong Cài đặt.' );
 		}
 		$model = $model ? $model : trim( (string) tnac_setting( 'model' ) );
-		$model = preg_replace( '/[^a-zA-Z0-9.\-_]/', '', $model ? $model : 'gemini-3.8-flash' );
+		$model = preg_replace( '/[^a-zA-Z0-9.\-_]/', '', $model ? $model : 'gemini-flash-lite-latest' );
 
 		// Giảm thời gian "suy nghĩ" để trả lời nhanh, rẻ và không bị hết token giữa chừng.
 		// Gemini 3 trở lên: thinkingLevel = low. Gemini 2.x flash: thinkingBudget = 0.

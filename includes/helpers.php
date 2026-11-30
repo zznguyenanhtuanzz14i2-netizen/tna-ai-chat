@@ -12,7 +12,7 @@ function tnac_defaults() {
 		// Kết nối AI.
 		'enabled'        => 1,
 		'api_key'        => '',
-		'model'          => 'gemini-3.8-flash',
+		'model'          => 'gemini-flash-lite-latest',
 		'temperature'    => '0.5',
 
 		// Đại lý.
