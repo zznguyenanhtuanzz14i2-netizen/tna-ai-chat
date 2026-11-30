@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Tuấn Nguyễn AI Chat
  * Description: Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô: học từ chữ, ảnh, PDF, trang web; xin SĐT khách, gửi hội thoại về email, lưu lead, tracking nguồn khách và bắn sự kiện chuyển đổi.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Tuấn Nguyễn Ads
  * Author URI: https://dichvuquangcaooto.online/
  * Requires at least: 6.0
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TNAC_VERSION', '1.0.2' );
+define( 'TNAC_VERSION', '1.0.3' );
 define( 'TNAC_FILE', __FILE__ );
 define( 'TNAC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TNAC_URL', plugin_dir_url( __FILE__ ) );

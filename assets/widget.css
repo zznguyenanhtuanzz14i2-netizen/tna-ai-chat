@@ -1,6 +1,9 @@
 /* Tuấn Nguyễn AI Chat */
 .tnac{--tnac:#1464F4;--tnac-ink:#0f172a;--tnac-muted:#64748b;--tnac-line:#e5e7eb;position:fixed;bottom:var(--tnac-off-d,24px);z-index:99990;font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--tnac-ink);-webkit-font-smoothing:antialiased}
 .tnac *{box-sizing:border-box}
+/* Chống CSS của theme (vd: section{padding:128px 0}) */
+.tnac .tnac-panel,.tnac .tnac-head,.tnac .tnac-body,.tnac .tnac-chips,.tnac .tnac-form,.tnac .tnac-consent{margin:0;float:none;min-height:0;max-width:none}
+.tnac .tnac-panel{padding:0}
 .tnac-right{right:24px}.tnac-left{left:24px}
 .tnac button{font:inherit;cursor:pointer}
 

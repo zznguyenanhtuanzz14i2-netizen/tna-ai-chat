@@ -83,13 +83,13 @@
 		'<button type="button" class="tnac-launcher" aria-label="Mở ' + esc(C.botName) + '" aria-expanded="false">' +
 			'<span class="tnac-launcher-ico">' + avatar + '</span><span class="tnac-launcher-txt">' + esc(C.launcher || 'Trợ lý ảo') + '</span><span class="tnac-dot"></span>' +
 		'</button>' +
-		'<section class="tnac-panel" role="dialog" aria-label="' + esc(C.botName) + '" hidden>' +
-			'<header class="tnac-head">' +
+		'<div class="tnac-panel" role="dialog" aria-label="' + esc(C.botName) + '" hidden>' +
+			'<div class="tnac-head">' +
 				'<span class="tnac-ava">' + avatar + '</span>' +
 				'<span class="tnac-who"><b>' + esc(C.botName) + '</b><small><i></i>' + esc(C.subtitle || '') + '</small></span>' +
 				(C.hotline ? '<a class="tnac-hbtn" href="tel:' + esc(String(C.hotline).replace(/[^\d+]/g, '')) + '" aria-label="Gọi hotline"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></a>' : '') +
 				'<button type="button" class="tnac-hbtn tnac-close" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 11h12v2H6z"/></svg></button>' +
-			'</header>' +
+			'</div>' +
 			'<div class="tnac-body" aria-live="polite"></div>' +
 			'<div class="tnac-chips"></div>' +
 			'<form class="tnac-form">' +
@@ -97,7 +97,7 @@
 				'<button type="submit" aria-label="Gửi"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6l-.02 6.53L15 12l-11.62 1.87z"/></svg></button>' +
 			'</form>' +
 			(C.consent ? '<p class="tnac-consent">' + esc(C.consent) + '</p>' : '') +
-		'</section>';
+		'</div>';
 	document.body.appendChild(root);
 
 	var $ = function (s) { return root.querySelector(s); };
