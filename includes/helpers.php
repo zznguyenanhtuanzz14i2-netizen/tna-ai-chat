@@ -38,13 +38,14 @@ function tnac_defaults() {
 		'auto_open'      => 0,
 		'teaser'         => 'Anh/chị cần báo giá lăn bánh? Hỏi em ngay nhé!',
 		'teaser_delay'   => 8,
-		'consent'        => 'Bằng việc để lại SĐT, anh/chị đồng ý để đại lý liên hệ tư vấn.',
+		'consent'        => 'Bằng việc để lại số Zalo/SĐT, anh/chị đồng ý để đại lý liên hệ tư vấn.',
 
 		// Xin số điện thoại.
 		'ask_price'      => 1,
 		'ask_finance'    => 1,
 		'ask_testdrive'  => 1,
 		'ask_after'      => 3,
+		'ask_phrase'     => 'Anh/chị cho em xin số Zalo để em tư vấn và gửi báo giá chi tiết ạ?',
 
 		// Lead.
 		'lead_emails'    => get_option( 'admin_email' ),

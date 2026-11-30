@@ -2,7 +2,7 @@
 Contributors: tuannguyenads
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 
 Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô.
 
@@ -44,6 +44,10 @@ Mở chat từ nút bất kỳ trên web: đặt link "#tro-ly-ai" hoặc thêm 
 Sửa "Version:" trong tna-ai-chat.php (và TNAC_VERSION), đẩy lên nhánh main. Các web sẽ thấy thông báo cập nhật trong vòng 6 giờ (hoặc bấm "Kiểm tra cập nhật ngay").
 
 == Changelog ==
+
+= 1.0.4 =
+* Bot thống nhất xin SỐ ZALO để tư vấn và gửi báo giá chi tiết; thêm ô "Câu xin Zalo" trong Cài đặt.
+* Bot ghi nguyên văn tên phiên bản khi báo giá (không tự ghép tên).
 
 = 1.0.3 =
 * Sửa lỗi khung chat bị lệch (đầu khung nằm giữa, trống trên/dưới) trên theme có CSS cho thẻ section/header.

@@ -93,7 +93,7 @@
 			'<div class="tnac-body" aria-live="polite"></div>' +
 			'<div class="tnac-chips"></div>' +
 			'<form class="tnac-form">' +
-				'<textarea rows="1" maxlength="1000" placeholder="Nhập câu hỏi hoặc số điện thoại..." aria-label="Tin nhắn"></textarea>' +
+				'<textarea rows="1" maxlength="1000" placeholder="Nhập câu hỏi hoặc số Zalo..." aria-label="Tin nhắn"></textarea>' +
 				'<button type="submit" aria-label="Gửi"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6l-.02 6.53L15 12l-11.62 1.87z"/></svg></button>' +
 			'</form>' +
 			(C.consent ? '<p class="tnac-consent">' + esc(C.consent) + '</p>' : '') +

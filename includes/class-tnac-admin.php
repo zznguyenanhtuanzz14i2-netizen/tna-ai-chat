@@ -233,6 +233,7 @@ class TNAC_Admin {
 					self::field( 'check', 'ask_finance', '', '', array( 'text' => 'Khách hỏi trả góp' ) );
 					self::field( 'check', 'ask_testdrive', '', '', array( 'text' => 'Khách muốn lái thử / xem xe' ) );
 					self::field( 'number', 'ask_after', 'Hoặc sau', '0 = tắt.', array( 'unit' => 'tin nhắn của khách' ) );
+					self::field( 'text', 'ask_phrase', 'Câu xin Zalo', 'Bot sẽ xin thông tin theo ý câu này (diễn đạt tự nhiên theo ngữ cảnh).' );
 					self::field( 'text', 'lead_emails', 'Email nhận lead', 'Nhiều email cách nhau bằng dấu phẩy. Web cần gửi được email (nên cài WP Mail SMTP).' );
 					self::field( 'check', 'save_chats', 'Lưu hội thoại', 'Bỏ chọn = chỉ giữ hội thoại có SĐT (hội thoại không SĐT tự xóa sau 3 ngày).', array( 'text' => 'Lưu tất cả hội thoại trong WP Admin' ) );
 					self::field( 'number', 'max_per_session', 'Giới hạn mỗi phiên', 'Chống spam / tiết kiệm quota.', array( 'unit' => 'tin nhắn' ) );
