@@ -99,6 +99,9 @@
 			(C.consent ? '<p class="tnac-consent">' + esc(C.consent) + '</p>' : '') +
 		'</div>';
 	document.body.appendChild(root);
+	// Popup của theme (Magnific/Flatsome, Bootstrap modal…) hay "giữ focus" bằng sự kiện focusin trên document
+	// → khách không gõ được vào ô chat. Chặn focusin của khung chat lan ra ngoài.
+	root.addEventListener('focusin', function (e) { e.stopPropagation(); });
 
 	var $ = function (s) { return root.querySelector(s); };
 	var launcher = $('.tnac-launcher'), panel = $('.tnac-panel'), body = $('.tnac-body'), chips = $('.tnac-chips');
@@ -136,7 +139,14 @@
 		renderChips();
 	}
 
+	function closeSitePopup() {
+		try {
+			var jq = window.jQuery;
+			if (jq && jq.magnificPopup && jq.magnificPopup.instance && jq.magnificPopup.instance.isOpen) jq.magnificPopup.close();
+		} catch (e) {}
+	}
 	function open() {
+		closeSitePopup();
 		panel.hidden = false;
 		root.classList.add('tnac-open');
 		launcher.setAttribute('aria-expanded', 'true');
@@ -203,6 +213,8 @@
 	form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
 	input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); } });
 	input.addEventListener('input', autosize);
+	input.addEventListener('focus', closeSitePopup);
+	input.addEventListener('touchstart', closeSitePopup, { passive: true });
 	document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) close(); });
 	teaser.addEventListener('click', function (e) { if (e.target.classList.contains('tnac-teaser-x')) { teaser.hidden = true; SS.set('tnac_teased', '1'); } else open(); });
 
