@@ -24,11 +24,17 @@ class TNAC_Gemini {
 			return new WP_Error( 'tnac_no_key', 'Chưa nhập Gemini API key trong Cài đặt.' );
 		}
 		$model = $model ? $model : trim( (string) tnac_setting( 'model' ) );
-		$model = preg_replace( '/[^a-zA-Z0-9.\-_]/', '', $model ? $model : 'gemini-2.5-flash' );
+		$model = preg_replace( '/[^a-zA-Z0-9.\-_]/', '', $model ? $model : 'gemini-3.8-flash' );
 
-		// Model "flash": tắt chế độ suy nghĩ để trả lời nhanh, rẻ và không bị hết token giữa chừng.
-		if ( false !== stripos( $model, 'flash' ) && ! isset( $payload['generationConfig']['thinkingConfig'] ) ) {
-			$payload['generationConfig']['thinkingConfig'] = array( 'thinkingBudget' => 0 );
+		// Giảm thời gian "suy nghĩ" để trả lời nhanh, rẻ và không bị hết token giữa chừng.
+		// Gemini 3 trở lên: thinkingLevel = low. Gemini 2.x flash: thinkingBudget = 0.
+		if ( ! isset( $payload['generationConfig']['thinkingConfig'] ) ) {
+			$major = preg_match( '/gemini-(\d+)/i', $model, $mv ) ? (int) $mv[1] : 0;
+			if ( $major >= 3 || false !== stripos( $model, 'latest' ) ) {
+				$payload['generationConfig']['thinkingConfig'] = array( 'thinkingLevel' => 'low' );
+			} elseif ( false !== stripos( $model, 'flash' ) ) {
+				$payload['generationConfig']['thinkingConfig'] = array( 'thinkingBudget' => 0 );
+			}
 		}
 
 		$args = array(
@@ -42,12 +48,20 @@ class TNAC_Gemini {
 
 		$res     = null;
 		$retried = false;
-		for ( $try = 0; $try < 3; $try++ ) {
+		for ( $try = 0; $try < 4; $try++ ) {
 			$res  = wp_remote_post( self::ENDPOINT . $model . ':generateContent', $args );
 			$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 			// Model không hỗ trợ tắt suy nghĩ → gửi lại không kèm thinkingConfig.
 			if ( 400 === $code && isset( $payload['generationConfig']['thinkingConfig'] ) ) {
 				unset( $payload['generationConfig']['thinkingConfig'] );
+				$args['body'] = wp_json_encode( $payload );
+				continue;
+			}
+			// Model đã bị Google ngừng / không mở cho tài khoản này → chuyển sang model Flash mới nhất.
+			if ( 404 === $code && 'gemini-flash-latest' !== $model ) {
+				$model = 'gemini-flash-latest';
+				unset( $payload['generationConfig']['thinkingConfig'] );
+				$payload['generationConfig']['thinkingConfig'] = array( 'thinkingLevel' => 'low' );
 				$args['body'] = wp_json_encode( $payload );
 				continue;
 			}
@@ -126,7 +140,7 @@ class TNAC_Gemini {
 					'maxOutputTokens' => 2048,
 				),
 			),
-			40
+			60
 		);
 	}
 
@@ -191,7 +205,7 @@ class TNAC_Gemini {
 				'contents'         => array( array( 'role' => 'user', 'parts' => array( array( 'text' => 'Trả lời đúng 1 từ: OK' ) ) ) ),
 				'generationConfig' => array( 'maxOutputTokens' => 256 ),
 			),
-			20
+			45
 		);
 	}
 }

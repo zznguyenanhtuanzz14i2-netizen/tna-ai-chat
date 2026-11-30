@@ -188,7 +188,7 @@ class TNAC_Admin {
 					<?php
 					self::field( 'check', 'enabled', 'Bật trợ lý', 'Khi chưa nhập API key, nút chat chỉ hiện với quản trị viên (để thử).', array( 'text' => 'Hiện nút trợ lý trên web' ) );
 					self::field( 'secret', 'api_key', 'Gemini API key', 'Lấy miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → Get API key</a>. Khóa chỉ lưu trên máy chủ, không lộ ra trình duyệt.' );
-					self::field( 'text', 'model', 'Model', 'Khuyên dùng <code>gemini-2.5-flash</code> (nhanh, rẻ). Có thể gõ tên model mới hơn khi Google ra mắt.', array( 'list' => array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-flash-latest' ) ) );
+					self::field( 'text', 'model', 'Model', 'Khuyên dùng <code>gemini-3.8-flash</code> (nhanh, rẻ) hoặc <code>gemini-flash-latest</code> (luôn là bản Flash mới nhất). Model bị Google ngừng sẽ tự chuyển sang <code>gemini-flash-latest</code>.', array( 'list' => array( 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-pro-latest' ) ) );
 					self::field( 'number', 'temperature', 'Độ sáng tạo', '0 = trả lời chặt chẽ, 1 = linh hoạt. Nên để 0.4 – 0.6.', array( 'step' => '0.1' ) );
 					?>
 				</table>

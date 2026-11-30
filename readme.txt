@@ -2,7 +2,7 @@
 Contributors: tuannguyenads
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 
 Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô.
 
@@ -28,5 +28,10 @@ Mở chat từ nút bất kỳ trên web: đặt link "#tro-ly-ai" hoặc thêm 
 Sửa "Version:" trong tna-ai-chat.php (và TNAC_VERSION), đẩy lên nhánh main. Các web sẽ thấy thông báo cập nhật trong vòng 6 giờ (hoặc bấm "Kiểm tra cập nhật ngay").
 
 == Changelog ==
+= 1.0.1 =
+* Hỗ trợ Gemini 3 (mặc định gemini-3.8-flash, suy nghĩ mức thấp để trả lời nhanh).
+* Model bị Google ngừng → tự chuyển sang gemini-flash-latest.
+* Nới thời gian chờ.
+
 = 1.0.0 =
 * Bản đầu tiên.
