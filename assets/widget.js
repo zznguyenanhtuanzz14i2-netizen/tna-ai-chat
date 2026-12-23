@@ -40,7 +40,7 @@
 	var DAY = 86400000;
 	var sid = LS.get('tnac_sid'), born = +LS.get('tnac_sid_at') || 0;
 	if (!sid || Date.now() - born > DAY) { // Hội thoại mới sau 24 giờ.
-		sid = rid(); LS.set('tnac_sid', sid); LS.set('tnac_sid_at', String(Date.now())); LS.set('tnac_log', '[]');
+		sid = rid(); LS.set('tnac_sid', sid); LS.set('tnac_sid_at', String(Date.now())); LS.set('tnac_log', '[]'); LS.set('tnac_n', '');
 	}
 	var log = [];
 	try { log = JSON.parse(LS.get('tnac_log') || '[]') || []; } catch (e) { log = []; }
@@ -114,7 +114,45 @@
 		el.innerHTML = role === 'user' ? '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>' : fmt(text);
 		body.appendChild(el);
 		body.scrollTop = body.scrollHeight;
+		if (role === 'owner') { // Tin do nhân viên gõ, không phải AI.
+			el.className += ' tnac-agent';
+			var who = document.createElement('small'); who.textContent = C.agent || 'Nhân viên tư vấn';
+			el.insertBefore(who, el.firstChild);
+			body.scrollTop = body.scrollHeight;
+		}
 		if (store) { log.push({ r: role, t: text }); saveLog(); }
+	}
+
+	/* ---------- Nhận tin nhân viên gửi vào giữa chừng ---------- */
+	var seen = parseInt(LS.get('tnac_n'), 10) || 0; // Số tin trên máy chủ mà khung chat đã có.
+	var human = false, pollTimer = 0;
+	function touch() { LS.set('tnac_act', String(Date.now())); }
+	function receive(d) {
+		if (typeof d.n !== 'number') return 0;
+		human = !!d.human;
+		var got = 0, agent = false;
+		(d.msgs || []).forEach(function (m) {
+			if (m.i < seen) return;
+			got++; if (m.r === 'owner') agent = true;
+			if (body.children.length) bubble(m.r, m.t, true);
+			else { log.push({ r: m.r, t: m.t }); saveLog(); } // Khung chưa mở lần nào: open() sẽ vẽ lại đủ.
+		});
+		if (d.n > seen) { seen = d.n; LS.set('tnac_n', String(seen)); }
+		if (got) touch();
+		if (agent && panel.hidden) {
+			teaser.querySelector('span').textContent = (C.agent || 'Nhân viên tư vấn') + ' vừa trả lời anh/chị. Bấm để xem.';
+			teaser.hidden = false;
+		}
+		return got;
+	}
+	function poll() {
+		clearTimeout(pollTimer);
+		if (!C.poll || !seen || Date.now() - (+LS.get('tnac_act') || 0) > 1800000) return; // Ngừng hỏi sau 30 phút không ai nhắn.
+		pollTimer = setTimeout(function () {
+			if (busy) return poll();
+			fetch(C.poll, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: sid, after: seen }), credentials: 'omit' })
+				.then(function (r) { return r.json(); }).then(receive).catch(function () {}).then(poll);
+		}, panel.hidden || document.hidden ? 20000 : human ? 4000 : 8000);
 	}
 	function typing(on) {
 		var t = body.querySelector('.tnac-typing');
@@ -156,6 +194,7 @@
 		body.scrollTop = body.scrollHeight;
 		if (window.matchMedia('(min-width: 768px)').matches) setTimeout(function () { input.focus(); }, 50);
 		LS.set('tnac_open', '1');
+		poll();
 	}
 	function close() {
 		panel.hidden = true;
@@ -190,20 +229,23 @@
 		var payload = {
 			sid: sid, message: text,
 			page: location.href, title: document.title,
-			land: getCookie('tnac_land'), ref: getCookie('tnac_ref')
+			land: getCookie('tnac_land'), ref: getCookie('tnac_ref'),
+			after: seen
 		};
+		touch();
 		fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit' })
 			.then(function (r) { return r.json().catch(function () { return {}; }); })
 			.then(function (d) {
 				typing(false);
-				bubble('model', d.reply || d.error || 'Xin lỗi, có lỗi kết nối. Anh/chị thử lại giúp em nhé.', !!d.reply);
+				var got = receive(d);
+				if (!got && !d.human) bubble('model', d.reply || d.error || 'Xin lỗi, có lỗi kết nối. Anh/chị thử lại giúp em nhé.', !!d.reply);
 				if (d.lead) fireConversion();
 			})
 			.catch(function () {
 				typing(false);
 				bubble('model', 'Mất kết nối mạng. Anh/chị kiểm tra mạng rồi gửi lại giúp em nhé.' + (C.hotline ? ' Hoặc gọi **' + C.hotline + '**.' : ''), false);
 			})
-			.then(function () { busy = false; sendBtn.disabled = false; });
+			.then(function () { busy = false; sendBtn.disabled = false; poll(); });
 	}
 
 	function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 110) + 'px'; }
@@ -230,9 +272,10 @@
 	else if (Number(C.autoOpen) && !SS.get('tnac_teased')) setTimeout(function () { if (panel.hidden) open(); }, (Number(C.teaserDelay) || 8) * 1000);
 	else if (C.teaser && !SS.get('tnac_teased') && !log.length) {
 		setTimeout(function () {
-			if (!panel.hidden) return;
+			if (!panel.hidden || log.length) return;
 			teaser.querySelector('span').textContent = C.teaser;
 			teaser.hidden = false;
 		}, (Number(C.teaserDelay) || 8) * 1000);
 	}
+	poll();
 })();

@@ -17,6 +17,8 @@ class TNAC_Frontend {
 		$s = tnac_settings();
 		return array(
 			'api'          => esc_url_raw( rest_url( 'tnac/v1/chat' ) ),
+			'poll'         => esc_url_raw( rest_url( 'tnac/v1/poll' ) ),
+			'agent'        => $s['agent_name'],
 			'botName'      => $s['bot_name'],
 			'subtitle'     => $s['subtitle'],
 			'greeting'     => $s['greeting'],

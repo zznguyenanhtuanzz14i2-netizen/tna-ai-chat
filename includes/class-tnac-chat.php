@@ -60,7 +60,7 @@ class TNAC_Chat {
 	 * Lưu trữ
 	 * ------------------------------------------------------------- */
 
-	private static function find( $sid ) {
+	public static function find( $sid ) {
 		$ids = get_posts(
 			array(
 				'post_type'      => self::PT,
@@ -91,6 +91,96 @@ class TNAC_Chat {
 		$greet = trim( (string) tnac_setting( 'greeting' ) );
 		update_post_meta( $id, '_tnac_msgs', $greet ? array( array( 'r' => 'model', 't' => $greet, 'at' => time() ) ) : array() );
 		return $id;
+	}
+
+	/** Danh sách tin, đọc thẳng từ CSDL (chủ web và AI có thể ghi cùng lúc). */
+	public static function msgs( $id ) {
+		wp_cache_delete( $id, 'post_meta' );
+		$m = get_post_meta( $id, '_tnac_msgs', true );
+		return is_array( $m ) ? array_values( $m ) : array();
+	}
+
+	/**
+	 * Thêm 1 tin vào cuối, có khóa để không ghi đè tin của người khác.
+	 * $only_if: hàm nhận danh sách hiện tại, trả về false thì bỏ không ghi.
+	 *
+	 * @return array|null Danh sách mới, null nếu không ghi.
+	 */
+	public static function append( $id, $role, $text, $only_if = null ) {
+		$lock = self::lock( 'msg_' . $id, 10, 50 );
+		if ( ! $lock ) {
+			return null;
+		}
+		$msgs = self::msgs( $id );
+		$ok   = ! $only_if || $only_if( $msgs );
+		if ( $ok ) {
+			$msgs[] = array( 'r' => $role, 't' => $text, 'at' => time() );
+			// WP bỏ dấu gạch chéo ngược khi lưu meta → thêm lại để giữ nguyên chữ khách gõ.
+			update_post_meta( $id, '_tnac_msgs', wp_slash( $msgs ) );
+			wp_update_post( array( 'ID' => $id ) ); // Cập nhật giờ sửa → biết cuộc nào đang chat.
+		}
+		self::unlock( $lock );
+		return $ok ? $msgs : null;
+	}
+
+	/** Khóa bằng bảng options (INSERT IGNORE là thao tác nguyên tử). $tries lần, mỗi lần cách 0,1 giây. */
+	private static function lock( $name, $ttl, $tries ) {
+		global $wpdb;
+		$key = 'tnac_lock_' . $name;
+		for ( $i = 0; $i < $tries; $i++ ) {
+			$i && usleep( 100000 );
+			$val = time() . '-' . wp_rand();
+			if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $key, $val ) ) ) { // phpcs:ignore
+				return array( $key, $val );
+			}
+			$cur = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) ); // phpcs:ignore
+			if ( '' !== $cur && time() - (int) $cur > $ttl ) { // Tiến trình trước chết giữa chừng.
+				self::unlock( array( $key, $cur ) );
+			}
+		}
+		return null;
+	}
+
+	private static function unlock( $lock ) {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $lock[0], $lock[1] ) ); // phpcs:ignore
+	}
+
+	private static function count_user( $msgs ) {
+		return count( array_filter( $msgs, function ( $m ) { return 'user' === ( $m['r'] ?? '' ); } ) );
+	}
+
+	/** Gọi AI cho danh sách tin hiện tại, trả về câu trả lời đã làm sạch. */
+	private static function ask_ai( $id, $msgs, $track, $phone, $new_lead ) {
+		$history = array();
+		foreach ( array_slice( $msgs, -self::HISTORY ) as $m ) {
+			$history[] = array( 'role' => $m['r'], 'text' => $m['t'] );
+		}
+		$reply = TNAC_Gemini::chat( self::system_prompt( $track, self::count_user( $msgs ), $phone, $new_lead ), $history );
+		if ( is_wp_error( $reply ) ) {
+			update_post_meta( $id, '_tnac_last_error', $reply->get_error_message() );
+			$reply = $phone ? self::thanks_reply( $phone ) : self::busy_reply();
+		}
+		return self::tidy( $reply );
+	}
+
+	/** Chủ web không trả lời kịp (hoặc trả lại cho AI) → AI trả lời tin đang chờ. */
+	public static function ai_fallback( $id ) {
+		$lock = self::lock( 'ai_' . $id, 90, 1 );
+		if ( ! $lock ) {
+			return; // Đang có lượt khác xử lý.
+		}
+		TNAC_Live::release( $id );
+		$msgs = self::msgs( $id );
+		$last = end( $msgs );
+		if ( $last && 'user' === $last['r'] ) {
+			$n     = count( $msgs );
+			$reply = self::ask_ai( $id, $msgs, (array) get_post_meta( $id, '_tnac_track', true ), (string) get_post_meta( $id, '_tnac_phone', true ), false );
+			self::append( $id, 'model', $reply, function ( $now ) use ( $n, $id ) {
+				return count( $now ) === $n && ! TNAC_Live::is_human( $id );
+			} );
+		}
+		self::unlock( $lock );
 	}
 
 	/* ---------------------------------------------------------------
@@ -144,14 +234,19 @@ class TNAC_Chat {
 			update_post_meta( $id, '_tnac_track', $track );
 		}
 
-		$msgs   = (array) get_post_meta( $id, '_tnac_msgs', true );
-		$n_user = count( array_filter( $msgs, function ( $m ) { return 'user' === ( $m['r'] ?? '' ); } ) );
-		if ( $n_user >= max( 5, (int) tnac_setting( 'max_per_session' ) ) ) {
+		$n_user = self::count_user( self::msgs( $id ) );
+		$human  = TNAC_Live::is_human( $id );
+		if ( ! $human && $n_user >= max( 5, (int) tnac_setting( 'max_per_session' ) ) ) {
 			return new WP_REST_Response( array( 'reply' => self::busy_reply() ), 200 );
 		}
 
-		$msgs[] = array( 'r' => 'user', 't' => $msg, 'at' => time() );
+		$msgs = self::append( $id, 'user', $msg );
+		if ( null === $msgs ) {
+			return new WP_REST_Response( array( 'error' => 'Tin chưa gửi được, anh/chị gửi lại giúp em nhé.' ), 503 );
+		}
+		$mine = count( $msgs ); // Vị trí ngay sau tin vừa gửi.
 		$n_user++;
+		update_post_meta( $id, '_tnac_count', $n_user );
 
 		// Nhận diện SĐT.
 		$had_phone = (string) get_post_meta( $id, '_tnac_phone', true );
@@ -166,37 +261,35 @@ class TNAC_Chat {
 				update_post_meta( $id, '_tnac_lead_at', time() );
 			}
 		}
-
-		// Gọi AI.
-		$history = array();
-		foreach ( array_slice( $msgs, -self::HISTORY ) as $m ) {
-			$history[] = array( 'role' => $m['r'], 'text' => $m['t'] );
-		}
-		$reply = TNAC_Gemini::chat( self::system_prompt( $track, $n_user, $phone, $new_lead ), $history );
-		if ( is_wp_error( $reply ) ) {
-			update_post_meta( $id, '_tnac_last_error', $reply->get_error_message() );
-			$reply = $phone ? self::thanks_reply( $phone ) : self::busy_reply();
-		}
-		$reply = self::tidy( $reply );
-
-		$msgs[] = array( 'r' => 'model', 't' => $reply, 'at' => time() );
-		update_post_meta( $id, '_tnac_msgs', $msgs );
-		update_post_meta( $id, '_tnac_count', $n_user );
-
 		$title = $phone ? $phone . ' – ' . self::guess_name( $msgs ) : 'Khách chưa để SĐT';
 		wp_update_post( array( 'ID' => $id, 'post_title' => trim( $title, ' –' ) ) );
 
-		if ( $new_lead ) {
-			self::send_lead_email( $id, $phone, $msgs, $track );
+		// Chủ web đang trả lời thì AI im lặng.
+		$reply = '';
+		if ( ! $human ) {
+			TNAC_Live::release( $id );
+			$reply = self::ask_ai( $id, $msgs, $track, $phone, $new_lead );
+			$saved = self::append( $id, 'model', $reply, function () use ( $id ) {
+				return ! TNAC_Live::is_human( $id ); // Chủ web vừa vào trong lúc AI đang soạn → bỏ câu của AI.
+			} );
+			if ( null === $saved ) {
+				$human = TNAC_Live::is_human( $id );
+				$reply = $human ? '' : $reply;
+			}
 		}
 
-		return new WP_REST_Response(
-			array(
-				'reply' => $reply,
-				'lead'  => $new_lead,
-			),
-			200
-		);
+		if ( $new_lead ) {
+			self::send_lead_email( $id, $phone, self::msgs( $id ), $track );
+		}
+		TNAC_Live::notify( $id, $new_lead ? 'lead' : ( 1 === $n_user ? 'new' : 'msg' ), $msg, $reply, $human );
+
+		// Khung chat bản mới gửi "after" → nhận mọi tin nó chưa có. Bản cũ còn trong cache trình duyệt chỉ đọc "reply".
+		$after = $req->get_param( 'after' );
+		$out   = TNAC_Live::since( $id, null !== $after && (int) $after > 0 ? (int) $after : $mine );
+		if ( null === $after && $human ) {
+			$reply = 'Dạ em đã nhận tin, anh/chị chờ em một chút ạ.';
+		}
+		return new WP_REST_Response( $out + array( 'reply' => $reply, 'lead' => $new_lead ), 200 );
 	}
 
 	/* ---------------------------------------------------------------
@@ -290,7 +383,7 @@ class TNAC_Chat {
 		$bot = (string) tnac_setting( 'bot_name' );
 		$out = '';
 		foreach ( $msgs as $m ) {
-			$who  = ( 'user' === $m['r'] ) ? 'Khách' : $bot;
+			$who  = ( 'user' === $m['r'] ) ? 'Khách' : ( 'owner' === $m['r'] ? (string) tnac_setting( 'agent_name' ) : $bot );
 			$out .= '[' . wp_date( 'H:i', (int) ( $m['at'] ?? time() ) ) . '] ' . $who . ': ' . $m['t'] . "\n\n";
 		}
 		return trim( $out );
@@ -316,21 +409,27 @@ class TNAC_Chat {
 		return implode( "\n", $lines );
 	}
 
-	private static function send_lead_email( $id, $phone, $msgs, $track ) {
+	/** Danh sách email nhận lead / thông báo. */
+	public static function emails() {
 		$to = array_filter( array_map( 'trim', preg_split( '/[,;\s]+/', (string) tnac_setting( 'lead_emails' ) ) ), 'is_email' );
 		if ( ! $to ) {
 			$to = array( get_option( 'admin_email' ) );
 		}
+		return $to;
+	}
+
+	private static function send_lead_email( $id, $phone, $msgs, $track ) {
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$subject = '[Chatbot] Khách để lại SĐT ' . $phone . ' – ' . $site;
 		$body    = "KHÁCH MỚI TỪ TRỢ LÝ AI\n";
 		$body   .= "SĐT: $phone\n";
 		$body   .= 'Thời gian: ' . wp_date( 'H:i d/m/Y' ) . "\n";
+		$body   .= 'Vào trả lời khách: ' . TNAC_Live::link( $id ) . "\n";
 		$body   .= 'Xem trong WP Admin: ' . admin_url( 'post.php?post=' . $id . '&action=edit' ) . "\n\n";
 		$body   .= "-- Cuộc trò chuyện --\n" . self::transcript( $msgs ) . "\n\n";
 		$body   .= self::tracking_text( $track ) . "\n";
 
-		$sent = wp_mail( $to, $subject, $body );
+		$sent = wp_mail( self::emails(), $subject, $body );
 		update_post_meta( $id, '_tnac_mail', $sent ? 'sent' : 'failed' );
 	}
 

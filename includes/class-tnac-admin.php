@@ -65,8 +65,8 @@ class TNAC_Admin {
 		$in  = is_array( $in ) ? $in : array();
 		$out = array();
 
-		$checks = array( 'enabled', 'auto_open', 'ask_price', 'ask_finance', 'ask_testdrive', 'save_chats', 'ga4_event', 'fb_lead', 'datalayer' );
-		$ints   = array( 'offset_desktop', 'offset_mobile', 'teaser_delay', 'ask_after', 'max_per_session', 'max_per_ip_hour' );
+		$checks = array( 'enabled', 'auto_open', 'ask_price', 'ask_finance', 'ask_testdrive', 'save_chats', 'ga4_event', 'fb_lead', 'datalayer', 'notify_email', 'notify_zalo' );
+		$ints   = array( 'offset_desktop', 'offset_mobile', 'teaser_delay', 'ask_after', 'max_per_session', 'max_per_ip_hour', 'live_wait' );
 		$areas  = array( 'greeting', 'quick_replies', 'instructions' );
 
 		foreach ( $d as $k => $def ) {
@@ -81,10 +81,12 @@ class TNAC_Admin {
 				$out[ $k ] = $c ? $c : $def;
 			} elseif ( 'avatar' === $k ) {
 				$out[ $k ] = esc_url_raw( $in[ $k ] ?? '' );
-			} elseif ( in_array( $k, array( 'api_key', 'update_token' ), true ) ) {
+			} elseif ( in_array( $k, array( 'api_key', 'update_token', 'zalo_token' ), true ) ) {
 				// Ô mật khẩu để trống = giữ nguyên khóa cũ.
 				$v         = trim( sanitize_text_field( wp_unslash( $in[ $k ] ?? '' ) ) );
 				$out[ $k ] = ( '' === $v ) ? ( $old[ $k ] ?? '' ) : ( '-' === $v ? '' : $v );
+			} elseif ( 'zalo_mode' === $k ) {
+				$out[ $k ] = ( 'all' === ( $in[ $k ] ?? '' ) ) ? 'all' : 'first';
 			} elseif ( 'position' === $k ) {
 				$out[ $k ] = ( 'left' === ( $in[ $k ] ?? '' ) ) ? 'left' : 'right';
 			} elseif ( 'temperature' === $k ) {
@@ -241,7 +243,19 @@ class TNAC_Admin {
 					?>
 				</table>
 
-				<h2>5. Sự kiện chuyển đổi (khi khách để lại SĐT)</h2>
+				<h2>5. Báo tin &amp; chủ web trả lời</h2>
+				<table class="form-table">
+					<?php
+					self::field( 'check', 'notify_email', 'Báo qua email', 'Gửi tới "Email nhận lead" ở mục 4, kèm link vào trả lời khách.', array( 'text' => 'Gửi email khi có khách bắt đầu chat' ) );
+					self::field( 'check', 'notify_zalo', 'Báo qua Zalo', '', array( 'text' => 'Gửi tin Zalo khi có khách chat' ) );
+					self::field( 'secret', 'zalo_token', 'Zalo Bot Token', 'Trong Zalo, tìm <b>Zalo Bot Manager</b> → Tạo bot (tên bắt đầu bằng "Bot"). Zalo nhắn lại token. Dán vào đây, bấm Lưu, rồi kéo xuống cuối trang bấm <b>Kết nối bot</b>.' );
+					self::field( 'select', 'zalo_mode', 'Zalo báo khi', 'Gói Zalo Bot miễn phí có giới hạn tin mỗi tháng. Khi bạn đang trực tiếp trả lời thì tin nào của khách cũng được báo.', array( 'options' => array( 'first' => 'Khách bắt đầu chat và khi để lại SĐT', 'all' => 'Mọi tin nhắn của khách' ) ) );
+					self::field( 'text', 'agent_name', 'Tên người trả lời', 'Khách thấy tên này trên tin của bạn.' );
+					self::field( 'number', 'live_wait', 'AI trả lời thay sau', 'Bạn đã vào trả lời nhưng khách chờ quá số phút này thì AI tiếp tục.', array( 'unit' => 'phút' ) );
+					?>
+				</table>
+
+				<h2>6. Sự kiện chuyển đổi (khi khách để lại SĐT)</h2>
 				<p class="description">Web cần có sẵn thẻ Google (gtag.js) / Meta Pixel / Google Tag Manager. Plugin chỉ bắn sự kiện, không tự cài thẻ gốc.</p>
 				<table class="form-table" role="presentation">
 					<?php
@@ -252,7 +266,7 @@ class TNAC_Admin {
 					?>
 				</table>
 
-				<h2>6. Cập nhật plugin từ GitHub</h2>
+				<h2>7. Cập nhật plugin từ GitHub</h2>
 				<table class="form-table" role="presentation">
 					<?php
 					self::field( 'text', 'update_repo', 'Repo GitHub', 'Dạng <code>chu-so-huu/ten-repo</code>. Có bản mới trên nhánh <code>main</code> thì WordPress báo cập nhật như plugin thường.' );
@@ -275,6 +289,8 @@ class TNAC_Admin {
 				?>
 				<button class="button">Kiểm tra cập nhật ngay</button>
 			</form>
+
+			<?php TNAC_Live::admin_box(); ?>
 		</div>
 		<?php
 	}
@@ -571,8 +587,9 @@ class TNAC_Admin {
 		$bot  = tnac_setting( 'bot_name' );
 		echo '<div class="tnac-transcript">';
 		foreach ( $msgs as $m ) {
-			$u = 'user' === ( $m['r'] ?? '' );
-			echo '<div class="tnac-t ' . ( $u ? 'u' : 'b' ) . '"><small>' . esc_html( ( $u ? 'Khách' : $bot ) . ' · ' . wp_date( 'H:i d/m', (int) ( $m['at'] ?? 0 ) ) ) . '</small>' . nl2br( esc_html( $m['t'] ?? '' ) ) . '</div>';
+			$u   = 'user' === ( $m['r'] ?? '' );
+			$who = $u ? 'Khách' : ( 'owner' === ( $m['r'] ?? '' ) ? tnac_setting( 'agent_name' ) : $bot );
+			echo '<div class="tnac-t ' . ( $u ? 'u' : 'b' ) . '"><small>' . esc_html( $who . ' · ' . wp_date( 'H:i d/m', (int) ( $m['at'] ?? 0 ) ) ) . '</small>' . nl2br( esc_html( $m['t'] ?? '' ) ) . '</div>';
 		}
 		echo '</div>';
 		$err = (string) get_post_meta( $post->ID, '_tnac_last_error', true );
@@ -584,6 +601,7 @@ class TNAC_Admin {
 	public static function render_info( $post ) {
 		$p = (string) get_post_meta( $post->ID, '_tnac_phone', true );
 		$t = (array) get_post_meta( $post->ID, '_tnac_track', true );
+		echo '<p><a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( TNAC_Live::link( $post->ID ) ) . '">Vào trả lời khách</a></p>';
 		echo '<p><b>SĐT:</b> ' . ( $p ? '<a href="tel:' . esc_attr( $p ) . '">' . esc_html( $p ) . '</a>' : 'chưa có' ) . '</p>';
 		echo '<p><b>Nguồn:</b> ' . esc_html( self::source_label( $t ) ) . '</p>';
 		echo '<pre class="tnac-track">' . esc_html( TNAC_Chat::tracking_text( $t ) ) . '</pre>';

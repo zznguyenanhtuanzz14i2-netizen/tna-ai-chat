@@ -2,7 +2,7 @@
 Contributors: tuannguyenads
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.1.0
 
 Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô.
 
@@ -13,6 +13,7 @@ Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô.
 * Nhận ra SĐT Việt Nam trong tin nhắn → gửi email kèm toàn bộ cuộc trò chuyện + Tracking Info (nguồn, trang đích, utm/gclid, IP, trình duyệt).
 * Lưu hội thoại & lead trong WP Admin, lọc theo có/chưa có SĐT, nhãn nguồn (Google Ads, Facebook…).
 * Bắn chuyển đổi: Google Ads (send_to), GA4 generate_lead, Meta Pixel Lead, GTM dataLayer "tnac_lead".
+* Báo khách đang chat qua email / Zalo, chủ web vào trả lời trực tiếp, AI tự nhường.
 * Chống spam: giới hạn tin nhắn theo phiên và theo IP. API key chỉ nằm trên máy chủ.
 * Tự cập nhật từ GitHub (nhánh main).
 
@@ -44,6 +45,12 @@ Mở chat từ nút bất kỳ trên web: đặt link "#tro-ly-ai" hoặc thêm 
 Sửa "Version:" trong tna-ai-chat.php (và TNAC_VERSION), đẩy lên nhánh main. Các web sẽ thấy thông báo cập nhật trong vòng 6 giờ (hoặc bấm "Kiểm tra cập nhật ngay").
 
 == Changelog ==
+
+= 1.1.0 =
+* Báo ngay qua email và Zalo (Zalo Bot) khi có khách bắt đầu chat, khi khách để lại SĐT và khi khách nhắn lúc bạn đang trả lời.
+* Chủ web vào trả lời trực tiếp: bấm link trong thông báo (không cần đăng nhập, link có hạn 7 ngày), hoặc nhắn "#số nội dung" ngay trong Zalo.
+* AI tự dừng khi chủ web trả lời, tự chạy tiếp khi chủ web trả lại hoặc để khách chờ quá số phút cài đặt.
+* Lưu ý: "Gửi email khi có khách bắt đầu chat" bật sẵn, tắt ở Cài đặt → mục 5.
 
 = 1.0.5 =
 * Sửa lỗi không gõ được (bị "khóa") khi popup của theme bật lên giữa lúc chat; mở chat sẽ đóng popup đó.

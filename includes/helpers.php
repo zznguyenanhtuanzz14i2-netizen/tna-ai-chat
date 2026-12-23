@@ -51,6 +51,14 @@ function tnac_defaults() {
 		'lead_emails'    => get_option( 'admin_email' ),
 		'save_chats'     => 1,
 
+		// Báo tin & chủ web trả lời.
+		'notify_email'   => 1,
+		'notify_zalo'    => 1,
+		'zalo_token'     => '',
+		'zalo_mode'      => 'first',
+		'agent_name'     => 'Nhân viên tư vấn',
+		'live_wait'      => 5,
+
 		// Chuyển đổi.
 		'gads_send_to'   => '',
 		'ga4_event'      => 1,

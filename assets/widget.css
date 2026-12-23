@@ -46,6 +46,8 @@
 .tnac-msg ul{margin:4px 0 6px;padding-left:18px}.tnac-msg li{margin:2px 0}
 .tnac-msg a{color:inherit;text-decoration:underline}
 .tnac-bot{background:#fff;border:1px solid var(--tnac-line);border-bottom-left-radius:5px}
+.tnac-agent{border-color:var(--tnac)}
+.tnac-agent small{display:block;font-size:12px;font-weight:600;color:var(--tnac);margin-bottom:2px}
 .tnac-bot strong{color:var(--tnac)}
 .tnac-user{margin-left:auto;background:var(--tnac);color:#fff;border-bottom-right-radius:5px}
 .tnac-typing{display:inline-flex;gap:4px;padding:12px 14px}
