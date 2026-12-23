@@ -36,4 +36,17 @@ jQuery(function ($) {
 	$('.tnac-teach form').on('submit', function () {
 		$(this).find('.button-primary').prop('disabled', true).text('AI đang đọc… vui lòng đợi');
 	});
+
+	// Khách đang online hay đã rời web: hỏi lại mỗi 15 giây khi đang mở trang.
+	var pres = $('.tnac-pres');
+	if (pres.length && window.TNACA) setInterval(function () {
+		if (document.hidden) return;
+		$.post(ajaxurl, { action: 'tnac_presence', _ajax_nonce: TNACA.nonce, ids: pres.map(function () { return $(this).data('id'); }).get().join(',') }, function (r) {
+			if (!r || !r.success) return;
+			pres.each(function () {
+				var p = r.data[$(this).data('id')];
+				if (p) $(this).toggleClass('on', p.online).text(p.text);
+			});
+		});
+	}, 15000);
 });

@@ -2,7 +2,7 @@
 Contributors: tuannguyenads
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 
 Trợ lý tư vấn xe bằng AI (Google Gemini) cho web đại lý ô tô.
 
@@ -45,6 +45,10 @@ Mở chat từ nút bất kỳ trên web: đặt link "#tro-ly-ai" hoặc thêm 
 Sửa "Version:" trong tna-ai-chat.php (và TNAC_VERSION), đẩy lên nhánh main. Các web sẽ thấy thông báo cập nhật trong vòng 6 giờ (hoặc bấm "Kiểm tra cập nhật ngay").
 
 == Changelog ==
+
+= 1.2.0 =
+* Danh sách "Hội thoại & Lead" có cột Trạng thái: chấm xanh khi khách đang mở web, hoặc khách rời web bao lâu rồi (tự cập nhật, không cần tải lại trang).
+* Email báo khi khách rời web, mỗi cuộc chat 1 email: khách đã hỏi gì, có để SĐT chưa, chủ web đã trả lời chưa. Bật sẵn, tắt ở Cài đặt → mục 5.
 
 = 1.1.0 =
 * Báo ngay qua email và Zalo (Zalo Bot) khi có khách bắt đầu chat, khi khách để lại SĐT và khi khách nhắn lúc bạn đang trả lời.

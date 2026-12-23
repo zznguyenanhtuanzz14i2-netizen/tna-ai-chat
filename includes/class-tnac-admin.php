@@ -49,6 +49,7 @@ class TNAC_Admin {
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_style( 'tnac-admin', TNAC_URL . 'assets/admin.css', array(), TNAC_VERSION );
 		wp_enqueue_script( 'tnac-admin', TNAC_URL . 'assets/admin.js', array( 'jquery', 'wp-color-picker' ), TNAC_VERSION, true );
+		wp_localize_script( 'tnac-admin', 'TNACA', array( 'nonce' => wp_create_nonce( 'tnac_presence' ) ) );
 	}
 
 	/* ---------------------------------------------------------------
@@ -65,7 +66,7 @@ class TNAC_Admin {
 		$in  = is_array( $in ) ? $in : array();
 		$out = array();
 
-		$checks = array( 'enabled', 'auto_open', 'ask_price', 'ask_finance', 'ask_testdrive', 'save_chats', 'ga4_event', 'fb_lead', 'datalayer', 'notify_email', 'notify_zalo' );
+		$checks = array( 'enabled', 'auto_open', 'ask_price', 'ask_finance', 'ask_testdrive', 'save_chats', 'ga4_event', 'fb_lead', 'datalayer', 'notify_email', 'notify_leave', 'notify_zalo' );
 		$ints   = array( 'offset_desktop', 'offset_mobile', 'teaser_delay', 'ask_after', 'max_per_session', 'max_per_ip_hour', 'live_wait' );
 		$areas  = array( 'greeting', 'quick_replies', 'instructions' );
 
@@ -247,6 +248,7 @@ class TNAC_Admin {
 				<table class="form-table">
 					<?php
 					self::field( 'check', 'notify_email', 'Báo qua email', 'Gửi tới "Email nhận lead" ở mục 4, kèm link vào trả lời khách.', array( 'text' => 'Gửi email khi có khách bắt đầu chat' ) );
+					self::field( 'check', 'notify_leave', '', 'Mỗi cuộc chat 1 email, gửi khoảng 3–5 phút sau khi khách đóng web: khách hỏi gì, có để SĐT chưa.', array( 'text' => 'Gửi email khi khách rời web' ) );
 					self::field( 'check', 'notify_zalo', 'Báo qua Zalo', '', array( 'text' => 'Gửi tin Zalo khi có khách chat' ) );
 					self::field( 'secret', 'zalo_token', 'Zalo Bot Token', 'Trong Zalo, tìm <b>Zalo Bot Manager</b> → Tạo bot (tên bắt đầu bằng "Bot"). Zalo nhắn lại token. Dán vào đây, bấm Lưu, rồi kéo xuống cuối trang bấm <b>Kết nối bot</b>.' );
 					self::field( 'select', 'zalo_mode', 'Zalo báo khi', 'Gói Zalo Bot miễn phí có giới hạn tin mỗi tháng. Khi bạn đang trực tiếp trả lời thì tin nào của khách cũng được báo.', array( 'options' => array( 'first' => 'Khách bắt đầu chat và khi để lại SĐT', 'all' => 'Mọi tin nhắn của khách' ) ) );
@@ -485,6 +487,7 @@ class TNAC_Admin {
 		return array(
 			'cb'         => $cols['cb'] ?? '',
 			'title'      => 'Khách',
+			'tnac_live'  => 'Trạng thái',
 			'tnac_phone' => 'SĐT',
 			'tnac_count' => 'Tin nhắn',
 			'tnac_src'   => 'Nguồn',
@@ -495,6 +498,10 @@ class TNAC_Admin {
 
 	public static function chat_col( $col, $id ) {
 		switch ( $col ) {
+			case 'tnac_live':
+				$p = TNAC_Live::presence( $id );
+				echo '<span class="tnac-pres' . ( $p['online'] ? ' on' : '' ) . '" data-id="' . (int) $id . '">' . esc_html( $p['text'] ) . '</span>';
+				break;
 			case 'tnac_phone':
 				$p = (string) get_post_meta( $id, '_tnac_phone', true );
 				echo $p ? '<a href="tel:' . esc_attr( $p ) . '"><b>' . esc_html( $p ) . '</b></a>' : '—';
@@ -602,6 +609,8 @@ class TNAC_Admin {
 		$p = (string) get_post_meta( $post->ID, '_tnac_phone', true );
 		$t = (array) get_post_meta( $post->ID, '_tnac_track', true );
 		echo '<p><a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( TNAC_Live::link( $post->ID ) ) . '">Vào trả lời khách</a></p>';
+		$pr = TNAC_Live::presence( $post->ID );
+		echo '<p><span class="tnac-pres' . ( $pr['online'] ? ' on' : '' ) . '" data-id="' . (int) $post->ID . '">' . esc_html( $pr['text'] ) . '</span></p>';
 		echo '<p><b>SĐT:</b> ' . ( $p ? '<a href="tel:' . esc_attr( $p ) . '">' . esc_html( $p ) . '</a>' : 'chưa có' ) . '</p>';
 		echo '<p><b>Nguồn:</b> ' . esc_html( self::source_label( $t ) ) . '</p>';
 		echo '<pre class="tnac-track">' . esc_html( TNAC_Chat::tracking_text( $t ) ) . '</pre>';

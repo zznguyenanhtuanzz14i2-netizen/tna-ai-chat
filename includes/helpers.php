@@ -53,6 +53,7 @@ function tnac_defaults() {
 
 		// Báo tin & chủ web trả lời.
 		'notify_email'   => 1,
+		'notify_leave'   => 1,
 		'notify_zalo'    => 1,
 		'zalo_token'     => '',
 		'zalo_mode'      => 'first',

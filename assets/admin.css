@@ -15,3 +15,6 @@
 .tnac-t.u{margin-left:auto;background:#e7f0ff;border-color:#c7dafc}
 .tnac-t small{display:block;color:#646970;font-size:11px;margin-bottom:2px}
 .tnac-track{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f6f7f7;padding:8px;border-radius:4px}
+.tnac-pres{white-space:nowrap;color:#646970}
+.tnac-pres::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#a7aaad;margin-right:6px}
+.tnac-pres.on{color:#008a20;font-weight:600}.tnac-pres.on::before{background:#17a855}

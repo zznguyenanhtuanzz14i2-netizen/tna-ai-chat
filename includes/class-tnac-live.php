@@ -12,6 +12,8 @@ class TNAC_Live {
 	const API      = 'https://bot-api.zaloplatforms.com/bot';
 	const LINK_TTL = 604800; // Link trả lời dùng được 7 ngày.
 	const SESSION  = 1800;   // Chủ web giữ cuộc chat 30 phút kể từ lần trả lời cuối.
+	const ONLINE   = 100;    // Khung chat hỏi tin mới mỗi 4–20 giây (tab ẩn: tới 1 phút) → im quá 100 giây là đã rời web.
+	const LEFT     = 180;    // Rời web 3 phút không quay lại mới gửi email.
 	const MAX_HOUR = 60;     // Tối đa số lượt báo mỗi giờ (chống spam làm ngập Zalo / email).
 
 	private static $queue = array();
@@ -19,6 +21,8 @@ class TNAC_Live {
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'page' ), 0 );
+		add_action( 'tnac_leave', array( __CLASS__, 'check_left' ) );
+		add_action( 'wp_ajax_tnac_presence', array( __CLASS__, 'ajax_presence' ) );
 		add_action( 'admin_post_tnac_zalo', array( __CLASS__, 'do_admin' ) );
 	}
 
@@ -162,8 +166,8 @@ class TNAC_Live {
 				}
 				break;
 		}
-		$t    = (array) get_post_meta( $id, '_tnac_track', true );
-		$seen = max( (int) get_post_meta( $id, '_tnac_seen', true ), self::last_user_at( $id ) );
+		$t = (array) get_post_meta( $id, '_tnac_track', true );
+		$p = self::presence( $id );
 		return new WP_REST_Response(
 			array(
 				'msgs'   => TNAC_Chat::msgs( $id ),
@@ -171,10 +175,133 @@ class TNAC_Live {
 				'phone'  => (string) get_post_meta( $id, '_tnac_phone', true ),
 				'source' => self::source( $t ),
 				'page'   => (string) ( $t['title'] ?? '' ),
-				'away'   => $seen ? time() - $seen : -1,
+				'online'   => $p['online'],
+				'presence' => $p['text'],
 			),
 			200
 		);
+	}
+
+	/** Lần cuối biết chắc khách còn mở web. */
+	private static function seen_at( $id ) {
+		return max( (int) get_post_meta( $id, '_tnac_seen', true ), self::last_user_at( $id ) );
+	}
+
+	/** Khách đang mở web hay đã rời đi. */
+	public static function presence( $id ) {
+		$seen = self::seen_at( $id );
+		if ( ! $seen ) {
+			return array( 'online' => false, 'text' => 'Không rõ' );
+		}
+		$gone = time() - $seen;
+		if ( $gone < self::ONLINE ) {
+			return array( 'online' => true, 'text' => 'Khách đang online' );
+		}
+		return array( 'online' => false, 'text' => 'Rời web ' . self::ago( $gone ) . ' trước' );
+	}
+
+	private static function ago( $s ) {
+		if ( $s < HOUR_IN_SECONDS ) {
+			return max( 1, (int) round( $s / 60 ) ) . ' phút';
+		}
+		return $s < DAY_IN_SECONDS ? (int) floor( $s / HOUR_IN_SECONDS ) . ' giờ' : (int) floor( $s / DAY_IN_SECONDS ) . ' ngày';
+	}
+
+	/** Trạng thái cho cột trong danh sách, trình duyệt của quản trị hỏi lại mỗi 15 giây. */
+	public static function ajax_presence() {
+		check_ajax_referer( 'tnac_presence' );
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		$out = array();
+		foreach ( array_slice( array_map( 'absint', explode( ',', (string) wp_unslash( $_POST['ids'] ?? '' ) ) ), 0, 100 ) as $id ) { // phpcs:ignore
+			if ( TNAC_Chat::PT === get_post_type( $id ) ) {
+				$out[ $id ] = self::presence( $id );
+			}
+		}
+		wp_send_json_success( (object) $out );
+	}
+
+	/* ---------------------------------------------------------------
+	 * Email khi khách rời web
+	 * ------------------------------------------------------------- */
+
+	/** Khách vừa nhắn → theo dõi để báo khi họ rời web. Mỗi cuộc chat báo 1 lần. */
+	public static function watch( $id ) {
+		if ( ! tnac_setting( 'notify_leave' ) || get_post_meta( $id, '_tnac_left', true ) ) {
+			return;
+		}
+		update_post_meta( $id, '_tnac_open', 1 );
+		self::plan_check( self::LEFT );
+	}
+
+	private static function plan_check( $in ) {
+		if ( ! wp_next_scheduled( 'tnac_leave' ) ) {
+			wp_schedule_single_event( time() + $in, 'tnac_leave' );
+		}
+	}
+
+	/** Chạy bằng WP-Cron. */
+	public static function check_left() {
+		$ids = get_posts(
+			array(
+				'post_type'      => TNAC_Chat::PT,
+				'post_status'    => 'any',
+				'posts_per_page' => 50,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'orderby'        => 'modified',
+				'order'          => 'ASC',
+				'meta_query'     => array( array( 'key' => '_tnac_open', 'compare' => 'EXISTS' ) ),
+			)
+		);
+		$open = false;
+		foreach ( $ids as $id ) {
+			if ( time() - self::seen_at( $id ) < self::LEFT ) {
+				$open = true;
+				continue;
+			}
+			if ( ! delete_post_meta( $id, '_tnac_open' ) ) {
+				continue; // Lượt khác vừa xử lý.
+			}
+			update_post_meta( $id, '_tnac_left', time() );
+			if ( tnac_setting( 'notify_leave' ) && self::under_limit( 'leave' ) ) {
+				self::left_email( $id );
+			}
+		}
+		if ( $open || 50 === count( $ids ) ) {
+			self::plan_check( MINUTE_IN_SECONDS );
+		}
+	}
+
+	private static function left_email( $id ) {
+		$msgs  = TNAC_Chat::msgs( $id );
+		$t     = (array) get_post_meta( $id, '_tnac_track', true );
+		$phone = (string) get_post_meta( $id, '_tnac_phone', true );
+		$asks  = array();
+		$first = 0;
+		$owner = 0;
+		foreach ( $msgs as $m ) {
+			if ( 'user' === $m['r'] ) {
+				$first  = $first ? $first : (int) $m['at'];
+				$asks[] = '- ' . self::cut( preg_replace( '/\s+/u', ' ', $m['t'] ), 200 );
+			} elseif ( 'owner' === $m['r'] ) {
+				$owner++;
+			}
+		}
+		$n    = count( $asks );
+		$last = self::seen_at( $id );
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$body = "KHÁCH ĐÃ RỜI WEB #$id\n$site\n\n";
+		$body .= 'SĐT: ' . ( $phone ? $phone : 'CHƯA ĐỂ LẠI' ) . "\n";
+		$body .= 'Chat từ ' . wp_date( 'H:i', $first ) . ' đến ' . wp_date( 'H:i d/m/Y', $last ) . ", $n tin nhắn\n";
+		$body .= 'Người trả lời: ' . ( $owner ? "AI và nhân viên ($owner tin)" : 'chỉ có AI' ) . "\n";
+		$body .= 'Nguồn: ' . self::source( $t ) . "\n";
+		$body .= ! empty( $t['title'] ) ? 'Trang cuối đã xem: ' . self::cut( $t['title'], 120 ) . "\n" : '';
+		$body .= "\nKHÁCH ĐÃ HỎI:\n" . ( $n > 12 ? '(12 tin cuối trong ' . $n . " tin)\n" : '' ) . implode( "\n", array_slice( $asks, -12 ) ) . "\n\n";
+		$body .= 'Xem cả cuộc chat: ' . self::link( $id ) . "\n";
+		$body .= "\nTin nhắn gửi lúc này khách chỉ thấy nếu quay lại web trong 24 giờ.\nLink dùng được 7 ngày. Ai có link đều trả lời được khách, đừng chuyển tiếp cho người ngoài.\n";
+		wp_mail( TNAC_Chat::emails(), '[Chatbot] Khách rời web #' . $id . ( $phone ? ' – SĐT ' . $phone : ' – chưa để SĐT' ) . ' – ' . $site, $body );
 	}
 
 	private static function last_user_at( $id ) {
@@ -236,16 +363,20 @@ class TNAC_Live {
 		if ( ! $zalo && ! $email ) {
 			return;
 		}
-		$key = 'tnac_notify_' . gmdate( 'YmdH' );
-		$n   = (int) get_transient( $key );
-		if ( $n >= self::MAX_HOUR && 'lead' !== $kind ) {
+		if ( ! self::under_limit( 'notify' ) && 'lead' !== $kind ) {
 			return;
 		}
-		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
 		if ( ! self::$queue ) {
 			add_action( 'shutdown', array( __CLASS__, 'flush' ), 20 );
 		}
 		self::$queue[] = compact( 'id', 'kind', 'msg', 'reply', 'human', 'zalo', 'email' );
+	}
+
+	private static function under_limit( $what ) {
+		$key = 'tnac_' . $what . '_' . gmdate( 'YmdH' );
+		$n   = (int) get_transient( $key );
+		set_transient( $key, $n + 1, HOUR_IN_SECONDS );
+		return $n < self::MAX_HOUR;
 	}
 
 	public static function flush() {
@@ -425,8 +556,8 @@ class TNAC_Live {
 		if ( ! self::say( $id, $text ) ) {
 			return "CHƯA gửi được cho khách #$id. Anh/chị thử lại hoặc mở: " . self::link( $id );
 		}
-		$gone = time() - max( (int) get_post_meta( $id, '_tnac_seen', true ), self::last_user_at( $id ) ) > 120;
-		return "Đã gửi cho khách #$id." . ( $gone ? ' Khách có thể đã rời web, chỉ thấy tin khi quay lại.' : '' ) . " Nhắn \"#$id ai\" để AI trả lời tiếp.";
+		$p = self::presence( $id );
+		return "Đã gửi cho khách #$id." . ( ! $p['online'] ? ' Khách có thể đã rời web, chỉ thấy tin khi quay lại.' : '' ) . " Nhắn \"#$id ai\" để AI trả lời tiếp.";
 	}
 
 	/** Các cuộc chat có tin trong 30 phút qua, mới nhất trước. */

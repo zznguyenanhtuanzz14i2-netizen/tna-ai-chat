@@ -145,14 +145,14 @@
 		}
 		return got;
 	}
-	function poll() {
+	function poll(first) { // first: vừa mở trang, luôn hỏi 1 lần để nhận tin gửi lúc khách vắng mặt.
 		clearTimeout(pollTimer);
-		if (!C.poll || !seen || Date.now() - (+LS.get('tnac_act') || 0) > 1800000) return; // Ngừng hỏi sau 30 phút không ai nhắn.
+		if (!C.poll || !seen || !first && Date.now() - (+LS.get('tnac_act') || 0) > 1800000) return; // Ngừng hỏi sau 30 phút không ai nhắn.
 		pollTimer = setTimeout(function () {
 			if (busy) return poll();
 			fetch(C.poll, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: sid, after: seen }), credentials: 'omit' })
-				.then(function (r) { return r.json(); }).then(receive).catch(function () {}).then(poll);
-		}, panel.hidden || document.hidden ? 20000 : human ? 4000 : 8000);
+				.then(function (r) { return r.json(); }).then(receive).catch(function () {}).then(function () { poll(); });
+		}, first ? 1500 : panel.hidden || document.hidden ? 20000 : human ? 4000 : 8000);
 	}
 	function typing(on) {
 		var t = body.querySelector('.tnac-typing');
@@ -277,5 +277,5 @@
 			teaser.hidden = false;
 		}, (Number(C.teaserDelay) || 8) * 1000);
 	}
-	poll();
+	poll(true);
 })();

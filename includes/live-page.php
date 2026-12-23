@@ -14,6 +14,8 @@ main{height:100dvh;max-width:680px;margin:auto;display:flex;flex-direction:colum
 header{padding:12px 14px;border-bottom:1px solid #dde3ec}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 h1{font-size:17px;margin:0}.meta{font-size:13px;color:#526074;margin-top:2px;overflow-wrap:anywhere}
+#pres{font-size:14px;font-weight:600;color:#526074;margin-top:4px}#pres:not(:empty)::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#98a4b5;margin-right:6px}
+#pres.on{color:#0b7a3b}#pres.on::before{background:#17a855}
 a.tel{font-weight:600;color:#1257d6}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#eef4ff;font-size:14px}
 .bar.me{background:#e8f7ee}
@@ -34,6 +36,7 @@ textarea{flex:1;font:inherit;resize:none;height:46px;max-height:140px;padding:10
 <?php else : ?>
 <header>
 	<div class="top"><h1>Khách #<?php echo (int) $id; ?></h1><span id="tel"></span></div>
+	<div id="pres"></div>
 	<div class="meta" id="meta">Đang tải…</div>
 	<div class="bar" id="bar"><span id="who"></span><button type="button" class="alt" id="mode" hidden></button></div>
 </header>
@@ -50,8 +53,8 @@ function render(d,mine){
 	$('bar').className='bar'+(human?' me':'');
 	$('who').textContent=human?'Bạn đang trả lời, AI tạm dừng. Khách chờ quá '+C.wait+' phút thì AI trả lời thay.':'AI đang trả lời. Bạn gửi tin là AI tự dừng.';
 	$('mode').hidden=false;$('mode').textContent=human?'Trả lại cho AI':'Dừng AI';
-	var away=d.away<0?'':d.away<60?'Khách đang trên web':'Khách rời web khoảng '+Math.round(d.away/60)+' phút trước';
-	$('meta').textContent=[away,'Nguồn: '+d.source,d.page].filter(Boolean).join(' · ');
+	$('pres').className=d.online?'on':'';$('pres').textContent=d.presence;
+	$('meta').textContent=['Nguồn: '+d.source,d.page].filter(Boolean).join(' · ');
 	$('tel').textContent='';
 	if(d.phone){var a=document.createElement('a');a.className='tel';a.href='tel:'+d.phone;a.textContent=d.phone;$('tel').appendChild(a)}
 	var L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<80||!shown;

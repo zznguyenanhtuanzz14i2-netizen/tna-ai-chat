@@ -247,6 +247,7 @@ class TNAC_Chat {
 		$mine = count( $msgs ); // Vị trí ngay sau tin vừa gửi.
 		$n_user++;
 		update_post_meta( $id, '_tnac_count', $n_user );
+		TNAC_Live::watch( $id );
 
 		// Nhận diện SĐT.
 		$had_phone = (string) get_post_meta( $id, '_tnac_phone', true );
